@@ -1,0 +1,1 @@
+-- No seed data. The application starts with an empty database.

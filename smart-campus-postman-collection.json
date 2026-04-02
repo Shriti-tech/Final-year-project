@@ -1,0 +1,197 @@
+{
+  "info": {
+    "_postman_id": "5dd33b57-6d32-4aeb-8eae-6a4ae5fa4c93",
+    "name": "Smart Campus Management System API",
+    "description": "Complete Postman collection for Smart Campus Management System backend APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "token", "value": "" },
+    { "key": "departmentId", "value": "1" },
+    { "key": "studentId", "value": "1" },
+    { "key": "facultyId", "value": "1" },
+    { "key": "courseId", "value": "1" },
+    { "key": "scheduleId", "value": "1" },
+    { "key": "notificationId", "value": "1" },
+    { "key": "userId", "value": "1" },
+    { "key": "adminEmail", "value": "admin@campus.com" },
+    { "key": "facultyEmail", "value": "faculty@campus.com" },
+    { "key": "studentEmail", "value": "student@campus.com" },
+    { "key": "password", "value": "password" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register Admin",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Admin\",\n  \"email\": \"newadmin@campus.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"ADMIN\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register Faculty",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Riya Menon\",\n  \"email\": \"riya@campus.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"FACULTY\",\n  \"departmentId\": 1,\n  \"employeeCode\": \"FAC2001\",\n  \"designation\": \"Associate Professor\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register Student",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Aditi Rao\",\n  \"email\": \"aditi@campus.com\",\n  \"password\": \"Password@123\",\n  \"role\": \"STUDENT\",\n  \"departmentId\": 1,\n  \"rollNumber\": \"CSE2023010\",\n  \"batchYear\": 2023\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const json = pm.response.json();", "if (json.token) pm.collectionVariables.set('token', json.token);"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login as Faculty",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const json = pm.response.json();", "if (json.token) pm.collectionVariables.set('token', json.token);"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{facultyEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login as Student",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const json = pm.response.json();", "if (json.token) pm.collectionVariables.set('token', json.token);"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current Session User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Get Admin Stats", "request": { "method": "GET", "url": "{{baseUrl}}/admin/stats" } },
+        { "name": "Get All Users", "request": { "method": "GET", "url": "{{baseUrl}}/admin/users" } },
+        { "name": "Get Pending Users", "request": { "method": "GET", "url": "{{baseUrl}}/admin/users/pending" } },
+        { "name": "Approve User", "request": { "method": "PUT", "url": "{{baseUrl}}/admin/users/{{userId}}/status?status=APPROVED" } },
+        { "name": "Reject User", "request": { "method": "PUT", "url": "{{baseUrl}}/admin/users/{{userId}}/status?status=REJECTED" } }
+      ]
+    },
+    {
+      "name": "Departments",
+      "item": [
+        { "name": "Get All Departments", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/departments" } },
+        { "name": "Create Department", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Mechanical Engineering\",\n  \"code\": \"ME\"\n}" }, "url": "{{baseUrl}}/departments" } },
+        { "name": "Update Department", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Mechanical Engineering Updated\",\n  \"code\": \"ME\"\n}" }, "url": "{{baseUrl}}/departments/{{departmentId}}" } },
+        { "name": "Delete Department", "request": { "method": "DELETE", "url": "{{baseUrl}}/departments/{{departmentId}}" } }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        { "name": "Get All Students", "request": { "method": "GET", "url": "{{baseUrl}}/students" } },
+        { "name": "Create Student", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ananya Singh\",\n  \"email\": \"ananya@campus.com\",\n  \"password\": \"Password@123\",\n  \"rollNumber\": \"CSE2023002\",\n  \"departmentId\": 1,\n  \"batchYear\": 2023\n}" }, "url": "{{baseUrl}}/students" } },
+        { "name": "Update Student", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ananya Singh Updated\",\n  \"email\": \"ananya@campus.com\",\n  \"password\": \"\",\n  \"rollNumber\": \"CSE2023002\",\n  \"departmentId\": 1,\n  \"batchYear\": 2023\n}" }, "url": "{{baseUrl}}/students/{{studentId}}" } },
+        { "name": "Delete Student", "request": { "method": "DELETE", "url": "{{baseUrl}}/students/{{studentId}}" } },
+        { "name": "Get My Student Profile", "request": { "method": "GET", "url": "{{baseUrl}}/students/me" } }
+      ]
+    },
+    {
+      "name": "Faculty",
+      "item": [
+        { "name": "Get All Faculty", "request": { "method": "GET", "url": "{{baseUrl}}/faculty" } },
+        { "name": "Create Faculty", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Karan Mehta\",\n  \"email\": \"karan@campus.com\",\n  \"password\": \"Password@123\",\n  \"employeeCode\": \"FAC1002\",\n  \"designation\": \"Professor\",\n  \"departmentId\": 1\n}" }, "url": "{{baseUrl}}/faculty" } },
+        { "name": "Update Faculty", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dr. Karan Mehta Updated\",\n  \"email\": \"karan@campus.com\",\n  \"password\": \"\",\n  \"employeeCode\": \"FAC1002\",\n  \"designation\": \"Professor\",\n  \"departmentId\": 1\n}" }, "url": "{{baseUrl}}/faculty/{{facultyId}}" } },
+        { "name": "Delete Faculty", "request": { "method": "DELETE", "url": "{{baseUrl}}/faculty/{{facultyId}}" } },
+        { "name": "Get My Faculty Profile", "request": { "method": "GET", "url": "{{baseUrl}}/faculty/me" } }
+      ]
+    },
+    {
+      "name": "Courses",
+      "item": [
+        { "name": "Get All Courses", "request": { "method": "GET", "url": "{{baseUrl}}/courses" } },
+        { "name": "Create Course", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"courseCode\": \"CS401\",\n  \"title\": \"Cloud Computing\",\n  \"credits\": 4,\n  \"departmentId\": 1,\n  \"facultyId\": 1\n}" }, "url": "{{baseUrl}}/courses" } },
+        { "name": "Update Course", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"courseCode\": \"CS401\",\n  \"title\": \"Cloud Computing Updated\",\n  \"credits\": 4,\n  \"departmentId\": 1,\n  \"facultyId\": 1\n}" }, "url": "{{baseUrl}}/courses/{{courseId}}" } },
+        { "name": "Assign Faculty to Course", "request": { "method": "PUT", "url": "{{baseUrl}}/courses/{{courseId}}/assign-faculty?facultyId={{facultyId}}" } },
+        { "name": "Delete Course", "request": { "method": "DELETE", "url": "{{baseUrl}}/courses/{{courseId}}" } },
+        { "name": "Get My Faculty Courses", "request": { "method": "GET", "url": "{{baseUrl}}/courses/faculty/me" } }
+      ]
+    },
+    {
+      "name": "Schedules",
+      "item": [
+        { "name": "Get All Schedules", "request": { "method": "GET", "url": "{{baseUrl}}/schedules" } },
+        { "name": "Create Schedule", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"courseId\": 1,\n  \"facultyId\": 1,\n  \"dayOfWeek\": \"MONDAY\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"10:00:00\",\n  \"roomNumber\": \"Lab-3\"\n}" }, "url": "{{baseUrl}}/schedules" } },
+        { "name": "Update Schedule", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"courseId\": 1,\n  \"facultyId\": 1,\n  \"dayOfWeek\": \"TUESDAY\",\n  \"startTime\": \"10:00:00\",\n  \"endTime\": \"11:00:00\",\n  \"roomNumber\": \"Lab-4\"\n}" }, "url": "{{baseUrl}}/schedules/{{scheduleId}}" } },
+        { "name": "Delete Schedule", "request": { "method": "DELETE", "url": "{{baseUrl}}/schedules/{{scheduleId}}" } },
+        { "name": "Get My Faculty Schedule", "request": { "method": "GET", "url": "{{baseUrl}}/schedules/faculty/me" } }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        { "name": "Record Attendance", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"studentId\": 1,\n  \"courseId\": 1,\n  \"attendanceDate\": \"2026-04-02\",\n  \"present\": true\n}" }, "url": "{{baseUrl}}/attendance" } },
+        { "name": "Get All Attendance", "request": { "method": "GET", "url": "{{baseUrl}}/attendance" } },
+        { "name": "Get Attendance By Course", "request": { "method": "GET", "url": "{{baseUrl}}/attendance/course/{{courseId}}" } },
+        { "name": "Get Attendance By Student", "request": { "method": "GET", "url": "{{baseUrl}}/attendance/student/{{studentId}}" } },
+        { "name": "Get My Attendance", "request": { "method": "GET", "url": "{{baseUrl}}/attendance/student/me" } }
+      ]
+    },
+    {
+      "name": "Marks",
+      "item": [
+        { "name": "Upload Marks", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"studentId\": 1,\n  \"courseId\": 1,\n  \"assessmentName\": \"Quiz 1\",\n  \"score\": 18,\n  \"maxScore\": 20,\n  \"grade\": \"A\"\n}" }, "url": "{{baseUrl}}/marks" } },
+        { "name": "Get All Marks", "request": { "method": "GET", "url": "{{baseUrl}}/marks" } },
+        { "name": "Get Marks By Student", "request": { "method": "GET", "url": "{{baseUrl}}/marks/student/{{studentId}}" } },
+        { "name": "Get My Marks", "request": { "method": "GET", "url": "{{baseUrl}}/marks/student/me" } }
+      ]
+    },
+    {
+      "name": "Announcements",
+      "item": [
+        { "name": "Create Announcement", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Lab Schedule Update\",\n  \"message\": \"The Wednesday lab session is shifted to 2 PM.\",\n  \"audience\": \"STUDENT\"\n}" }, "url": "{{baseUrl}}/announcements" } },
+        { "name": "Get All Announcements", "request": { "method": "GET", "url": "{{baseUrl}}/announcements" } },
+        { "name": "Get My Announcements", "request": { "method": "GET", "url": "{{baseUrl}}/announcements/me" } }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        { "name": "Get My Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/notifications" } },
+        { "name": "Mark Notification Read", "request": { "method": "PUT", "url": "{{baseUrl}}/notifications/{{notificationId}}/read" } }
+      ]
+    }
+  ]
+}
