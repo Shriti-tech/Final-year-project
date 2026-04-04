@@ -1,0 +1,15 @@
+package com.smartcampus.dto.audit;
+
+import java.time.LocalDateTime;
+
+public record AuditLogResponse(
+        Long id,
+        Long userId,
+        String userName,
+        String action,
+        String targetType,
+        Long targetId,
+        String details,
+        LocalDateTime createdAt
+) {
+}

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 public record MarkRequest(
         @NotNull Long studentId,
         @NotNull Long courseId,
+        Long examId,
         @NotBlank @Size(max = 80) String assessmentName,
         @NotNull @DecimalMin("0.0") Double score,
         @NotNull @DecimalMin("1.0") Double maxScore,

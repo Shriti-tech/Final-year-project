@@ -10,6 +10,9 @@ public record AnnouncementResponse(
         String message,
         AnnouncementAudience audience,
         String createdBy,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        LocalDateTime scheduledFor,
+        LocalDateTime publishedAt,
+        boolean published
 ) {
 }

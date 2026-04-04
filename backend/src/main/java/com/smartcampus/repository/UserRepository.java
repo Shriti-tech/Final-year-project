@@ -24,6 +24,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @EntityGraph(attributePaths = {"role"})
     List<User> findByRole_NameAndStatus(RoleName roleName, UserStatus status);
 
+    long countByStatus(UserStatus status);
+
+    @EntityGraph(attributePaths = {"role"})
+    List<User> findByEnabled(boolean enabled);
+
     @Override
     @EntityGraph(attributePaths = {"role"})
     List<User> findAll();

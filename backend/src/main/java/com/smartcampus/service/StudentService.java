@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -54,6 +55,8 @@ public class StudentService {
         user.setEmail(request.email());
         user.setPassword(passwordEncoder.encode(defaultPassword(request.password())));
         user.setStatus(UserStatus.APPROVED);
+        user.setEnabled(true);
+        user.setCreatedAt(LocalDateTime.now());
         user.setRole(roleRepository.findByName(RoleName.STUDENT)
                 .orElseThrow(() -> new ResourceNotFoundException("Student role not found")));
         User savedUser = userRepository.save(user);

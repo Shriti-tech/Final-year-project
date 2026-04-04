@@ -1,52 +1,54 @@
 import { useEffect, useState } from 'react';
 import {
   announcementApi,
-  attendanceApi,
   courseApi,
-  facultyApi,
-  markApi,
-  scheduleApi,
-  studentApi
+  examApi,
+  examWorkflowApi,
+  facultyApi
 } from '../../api/campusApi';
 import DataTable from '../../components/DataTable';
 import FormInput from '../../components/FormInput';
 import SectionCard from '../../components/SectionCard';
 import StatCard from '../../components/StatCard';
 import DashboardLayout from '../../layouts/DashboardLayout';
-import { formatApiError, formatDateTime } from '../../utils/formatters';
+import { formatApiError, formatDate, formatDateTime } from '../../utils/formatters';
 
-const initialAttendance = { studentId: '', courseId: '', attendanceDate: '', present: true };
-const initialMark = { studentId: '', courseId: '', assessmentName: '', score: '', maxScore: '', grade: 'A' };
+const navItems = [
+  { to: '/faculty', label: 'My Exams / Courses' },
+  { to: '/faculty/exam-checks', label: 'Exam Checks' }
+];
+
+const initialPaperForm = { examId: '', courseId: '', questionPaper: null, answerKey: null };
 const initialAnnouncement = { title: '', message: '', audience: 'STUDENT' };
 
 export default function FacultyDashboard() {
   const [profile, setProfile] = useState(null);
   const [courses, setCourses] = useState([]);
-  const [students, setStudents] = useState([]);
-  const [schedules, setSchedules] = useState([]);
+  const [exams, setExams] = useState([]);
+  const [questionPapers, setQuestionPapers] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [attendanceForm, setAttendanceForm] = useState(initialAttendance);
-  const [markForm, setMarkForm] = useState(initialMark);
+  const [paperForm, setPaperForm] = useState(initialPaperForm);
   const [announcementForm, setAnnouncementForm] = useState(initialAnnouncement);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   const loadData = async () => {
     try {
-      const [profileRes, coursesRes, studentsRes, schedulesRes, announcementsRes] = await Promise.all([
+      const [profileRes, coursesRes, examsRes, papersRes, announcementsRes] = await Promise.all([
         facultyApi.getMe(),
         courseApi.getMine(),
-        studentApi.getAll(),
-        scheduleApi.getMine(),
+        examApi.getMineFaculty(),
+        examWorkflowApi.facultyQuestionPapers(),
         announcementApi.getMine()
       ]);
       setProfile(profileRes.data);
       setCourses(coursesRes.data);
-      setStudents(studentsRes.data);
-      setSchedules(schedulesRes.data);
+      setExams(examsRes.data);
+      setQuestionPapers(papersRes.data);
       setAnnouncements(announcementsRes.data);
+      setError('');
     } catch (err) {
-      setError(formatApiError(err, 'Unable to load faculty dashboard data.'));
+      setError(formatApiError(err, 'Unable to load faculty exam workflow.'));
     }
   };
 
@@ -54,160 +56,165 @@ export default function FacultyDashboard() {
     loadData();
   }, []);
 
-  const handleAction = async (action, successMessage, reset) => {
+  const handleAction = async (action, successMessage, afterAction) => {
     setError('');
     setMessage('');
     try {
       await action();
       setMessage(successMessage);
-      reset?.();
+      afterAction?.();
       await loadData();
     } catch (err) {
       setError(formatApiError(err, 'Request failed.'));
     }
   };
 
-  const courseOptions = [{ value: '', label: 'Select course' }, ...courses.map((course) => ({ value: course.id, label: `${course.courseCode} - ${course.title}` }))];
-  const studentOptions = [{ value: '', label: 'Select student' }, ...students.map((student) => ({ value: student.id, label: `${student.rollNumber} - ${student.name}` }))];
+  const downloadBlob = async (request, fallbackName) => {
+    try {
+      const response = await request();
+      const blob = new Blob([response.data]);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fallbackName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(formatApiError(err, 'Unable to download file.'));
+    }
+  };
+
+  const courseOptions = [{ value: '', label: 'Select course' }, ...courses.map((course) => ({ value: String(course.id), label: `${course.courseCode} - ${course.title}` }))];
+  const examOptions = [{ value: '', label: 'Select exam' }, ...exams.map((exam) => ({ value: String(exam.id), label: `${exam.examName} (${exam.departmentName})` }))];
 
   return (
-    <DashboardLayout
-      title="Faculty Workspace"
-      subtitle="Manage assigned courses, attendance, grades, and announcements from one focused teaching dashboard."
-    >
+    <DashboardLayout title="Faculty Exam Workspace" subtitle="Upload question papers for your assigned courses, monitor department exams, and prepare for evaluation." navItems={navItems}>
       {error ? <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p> : null}
       {message ? <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{message}</p> : null}
 
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard label="Assigned Courses" value={courses.length} accent="bg-teal-500" />
-        <StatCard label="Students" value={students.length} accent="bg-orange-500" />
-        <StatCard label="Schedule Slots" value={schedules.length} accent="bg-sky-500" />
+        <StatCard label="My Courses" value={courses.length} accent="bg-teal-500" />
+        <StatCard label="Department Exams" value={exams.length} accent="bg-sky-500" />
+        <StatCard label="Uploaded Papers" value={questionPapers.length} accent="bg-orange-500" />
         <StatCard label="Announcements" value={announcements.length} accent="bg-violet-500" />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-        <SectionCard title="Faculty Profile" subtitle="Your academic assignment details.">
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <SectionCard title="Faculty Profile" subtitle="Department context used for department-based exam visibility.">
           {profile ? (
             <div className="grid gap-4 rounded-3xl bg-white p-5 md:grid-cols-2">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Name</p>
-                <p className="mt-2 font-semibold text-slate-800">{profile.name}</p>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Designation</p>
-                <p className="mt-2 font-semibold text-slate-800">{profile.designation}</p>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Department</p>
-                <p className="mt-2 font-semibold text-slate-800">{profile.departmentName}</p>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Employee Code</p>
-                <p className="mt-2 font-semibold text-slate-800">{profile.employeeCode}</p>
-              </div>
+              <div><p className="text-xs uppercase tracking-[0.22em] text-slate-400">Name</p><p className="mt-2 font-semibold text-slate-800">{profile.name}</p></div>
+              <div><p className="text-xs uppercase tracking-[0.22em] text-slate-400">Employee Code</p><p className="mt-2 font-semibold text-slate-800">{profile.employeeCode}</p></div>
+              <div><p className="text-xs uppercase tracking-[0.22em] text-slate-400">Department</p><p className="mt-2 font-semibold text-slate-800">{profile.departmentName}</p></div>
+              <div><p className="text-xs uppercase tracking-[0.22em] text-slate-400">Designation</p><p className="mt-2 font-semibold text-slate-800">{profile.designation}</p></div>
             </div>
-          ) : (
-            <p className="text-sm text-slate-500">Loading profile...</p>
-          )}
+          ) : <p className="text-sm text-slate-500">Loading profile...</p>}
         </SectionCard>
 
-        <SectionCard title="Assigned Courses" subtitle="Courses currently mapped to your faculty account.">
+        <SectionCard title="My Exams / My Courses" subtitle="Department exams are visible here, but uploads remain restricted to your assigned courses.">
           <DataTable
             columns={[
-              { key: 'courseCode', label: 'Code' },
-              { key: 'title', label: 'Title' },
-              { key: 'credits', label: 'Credits' },
-              { key: 'departmentName', label: 'Department' }
+              { key: 'examName', label: 'Exam' },
+              { key: 'departmentName', label: 'Department' },
+              { key: 'examDate', label: 'Date', render: (row) => formatDate(row.examDate) },
+              { key: 'status', label: 'Status' }
             ]}
-            rows={courses}
+            rows={exams}
+            emptyText="No department exams have been created yet."
           />
+          <div className="mt-5">
+            <DataTable
+              columns={[
+                { key: 'courseCode', label: 'Course' },
+                { key: 'title', label: 'Title' },
+                { key: 'departmentName', label: 'Department' },
+                { key: 'facultyName', label: 'Assigned Faculty' }
+              ]}
+              rows={courses}
+              emptyText="No courses are assigned to you yet."
+            />
+          </div>
         </SectionCard>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <SectionCard title="Mark Attendance" subtitle="Create daily attendance entries for students in your assigned courses.">
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => {
-            event.preventDefault();
-            handleAction(
-              () => attendanceApi.create({ ...attendanceForm, studentId: Number(attendanceForm.studentId), courseId: Number(attendanceForm.courseId) }),
-              'Attendance recorded successfully.',
-              () => setAttendanceForm(initialAttendance)
-            );
-          }}>
-            <FormInput label="Course" as="select" value={attendanceForm.courseId} onChange={(e) => setAttendanceForm({ ...attendanceForm, courseId: e.target.value })} options={courseOptions} required />
-            <FormInput label="Student" as="select" value={attendanceForm.studentId} onChange={(e) => setAttendanceForm({ ...attendanceForm, studentId: e.target.value })} options={studentOptions} required />
-            <FormInput label="Date" type="date" value={attendanceForm.attendanceDate} onChange={(e) => setAttendanceForm({ ...attendanceForm, attendanceDate: e.target.value })} required />
-            <FormInput label="Status" as="select" value={String(attendanceForm.present)} onChange={(e) => setAttendanceForm({ ...attendanceForm, present: e.target.value === 'true' })} options={[{ value: 'true', label: 'Present' }, { value: 'false', label: 'Absent' }]} />
-            <button className="md:col-span-2 w-fit rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Save Attendance</button>
-          </form>
-        </SectionCard>
-
-        <SectionCard title="Upload Marks" subtitle="Record grades and internal assessments for your students.">
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => {
-            event.preventDefault();
-            handleAction(
-              () => markApi.create({ ...markForm, studentId: Number(markForm.studentId), courseId: Number(markForm.courseId), score: Number(markForm.score), maxScore: Number(markForm.maxScore) }),
-              'Marks uploaded successfully.',
-              () => setMarkForm(initialMark)
-            );
-          }}>
-            <FormInput label="Course" as="select" value={markForm.courseId} onChange={(e) => setMarkForm({ ...markForm, courseId: e.target.value })} options={courseOptions} required />
-            <FormInput label="Student" as="select" value={markForm.studentId} onChange={(e) => setMarkForm({ ...markForm, studentId: e.target.value })} options={studentOptions} required />
-            <FormInput label="Assessment" value={markForm.assessmentName} onChange={(e) => setMarkForm({ ...markForm, assessmentName: e.target.value })} required />
-            <FormInput label="Grade" value={markForm.grade} onChange={(e) => setMarkForm({ ...markForm, grade: e.target.value.toUpperCase() })} required />
-            <FormInput label="Score" type="number" step="0.01" value={markForm.score} onChange={(e) => setMarkForm({ ...markForm, score: e.target.value })} required />
-            <FormInput label="Max Score" type="number" step="0.01" value={markForm.maxScore} onChange={(e) => setMarkForm({ ...markForm, maxScore: e.target.value })} required />
-            <button className="md:col-span-2 w-fit rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white">Save Marks</button>
-          </form>
-        </SectionCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-        <SectionCard title="Post Announcement" subtitle="Share updates with students, faculty, or the whole campus.">
+      <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+        <SectionCard title="Upload Question Paper" subtitle="Upload a PDF question paper for one of your assigned courses. Answer key is optional.">
           <form className="grid gap-4" onSubmit={(event) => {
             event.preventDefault();
-            handleAction(
-              () => announcementApi.create(announcementForm),
-              'Announcement published successfully.',
-              () => setAnnouncementForm(initialAnnouncement)
-            );
+            const formData = new FormData();
+            formData.append('examId', paperForm.examId);
+            formData.append('courseId', paperForm.courseId);
+            formData.append('questionPaper', paperForm.questionPaper);
+            if (paperForm.answerKey) {
+              formData.append('answerKey', paperForm.answerKey);
+            }
+            handleAction(() => examWorkflowApi.uploadQuestionPaper(formData), 'Question paper uploaded successfully.', () => setPaperForm(initialPaperForm));
           }}>
-            <FormInput label="Title" value={announcementForm.title} onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })} required />
-            <FormInput label="Audience" as="select" value={announcementForm.audience} onChange={(e) => setAnnouncementForm({ ...announcementForm, audience: e.target.value })} options={[
-              { value: 'ALL', label: 'All Users' },
-              { value: 'STUDENT', label: 'Students' },
-              { value: 'FACULTY', label: 'Faculty' }
-            ]} />
-            <FormInput label="Message" as="textarea" rows="5" value={announcementForm.message} onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })} required />
-            <button className="w-fit rounded-2xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white">Publish</button>
+            <FormInput label="Exam" as="select" value={paperForm.examId} onChange={(e) => setPaperForm({ ...paperForm, examId: e.target.value })} options={examOptions} required />
+            <FormInput label="Course" as="select" value={paperForm.courseId} onChange={(e) => setPaperForm({ ...paperForm, courseId: e.target.value })} options={courseOptions} required />
+            <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+              <span>Question Paper (PDF)</span>
+              <input type="file" accept="application/pdf" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800" onChange={(e) => setPaperForm({ ...paperForm, questionPaper: e.target.files?.[0] || null })} required />
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+              <span>Answer Key (Optional PDF)</span>
+              <input type="file" accept="application/pdf" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800" onChange={(e) => setPaperForm({ ...paperForm, answerKey: e.target.files?.[0] || null })} />
+            </label>
+            <div className="flex gap-3">
+              <button disabled={!paperForm.questionPaper} className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:bg-slate-300">Upload Paper</button>
+              <button type="button" onClick={() => setPaperForm(initialPaperForm)} className="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700">Reset</button>
+            </div>
           </form>
         </SectionCard>
 
-        <SectionCard title="Teaching Timetable" subtitle="Your assigned teaching schedule.">
+        <SectionCard title="Uploaded Question Papers" subtitle="Review your uploads and download question papers or answer keys.">
           <DataTable
             columns={[
+              { key: 'examName', label: 'Exam' },
               { key: 'courseCode', label: 'Course' },
-              { key: 'courseTitle', label: 'Title' },
-              { key: 'dayOfWeek', label: 'Day' },
-              { key: 'startTime', label: 'Start' },
-              { key: 'endTime', label: 'End' },
-              { key: 'roomNumber', label: 'Room' }
+              { key: 'questionPaperOriginalName', label: 'Question Paper' },
+              { key: 'uploadedAt', label: 'Uploaded', render: (row) => formatDateTime(row.uploadedAt) },
+              {
+                key: 'actions',
+                label: 'Actions',
+                render: (row) => (
+                  <div className="flex flex-wrap gap-2">
+                    <button className="text-teal-700" onClick={() => downloadBlob(() => examWorkflowApi.downloadQuestionPaper(row.id), row.questionPaperOriginalName || 'question-paper.pdf')}>Question Paper</button>
+                    {row.answerKeyOriginalName ? <button className="text-sky-700" onClick={() => downloadBlob(() => examWorkflowApi.downloadAnswerKey(row.id), row.answerKeyOriginalName)}>Answer Key</button> : null}
+                  </div>
+                )
+              }
             ]}
-            rows={schedules}
+            rows={questionPapers}
+            emptyText="No question papers uploaded yet."
           />
         </SectionCard>
       </div>
 
-      <SectionCard title="Announcements Feed" subtitle="Recent notices visible to your role.">
-        <DataTable
-          columns={[
-            { key: 'title', label: 'Title' },
-            { key: 'audience', label: 'Audience' },
-            { key: 'createdBy', label: 'Created By' },
-            { key: 'createdAt', label: 'Published', render: (row) => formatDateTime(row.createdAt) }
-          ]}
-          rows={announcements}
-        />
+      <SectionCard title="Faculty Announcements" subtitle="Post updates for students while the exam workflow runs.">
+        <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+          <form className="grid gap-4" onSubmit={(event) => {
+            event.preventDefault();
+            const payload = { title: announcementForm.title.trim(), message: announcementForm.message.trim(), audience: announcementForm.audience };
+            handleAction(() => announcementApi.create(payload), 'Announcement posted successfully.', () => setAnnouncementForm(initialAnnouncement));
+          }}>
+            <FormInput label="Title" value={announcementForm.title} onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })} required />
+            <FormInput label="Audience" as="select" value={announcementForm.audience} onChange={(e) => setAnnouncementForm({ ...announcementForm, audience: e.target.value })} options={[{ value: 'STUDENT', label: 'Students only' }, { value: 'ALL', label: 'All users' }, { value: 'FACULTY', label: 'Faculty only' }]} />
+            <FormInput label="Message" as="textarea" rows="5" value={announcementForm.message} onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })} required />
+            <button className="w-fit rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white">Post Announcement</button>
+          </form>
+          <DataTable
+            columns={[
+              { key: 'title', label: 'Title' },
+              { key: 'audience', label: 'Audience' },
+              { key: 'createdAt', label: 'Published', render: (row) => formatDateTime(row.createdAt) }
+            ]}
+            rows={announcements}
+            emptyText="No announcements posted yet."
+          />
+        </div>
       </SectionCard>
     </DashboardLayout>
   );

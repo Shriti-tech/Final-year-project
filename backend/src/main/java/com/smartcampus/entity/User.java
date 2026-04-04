@@ -13,6 +13,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 public class User {
@@ -38,6 +40,12 @@ public class User {
     @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'PENDING'")
     private UserStatus status = UserStatus.PENDING;
 
+    @Column(nullable = false)
+    private boolean enabled = true;
+
+    @Column(nullable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
     private Student student;
 
@@ -56,6 +64,10 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public UserStatus getStatus() { return status; }
     public void setStatus(UserStatus status) { this.status = status; }
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public Student getStudent() { return student; }
     public void setStudent(Student student) { this.student = student; }
     public Faculty getFaculty() { return faculty; }

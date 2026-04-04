@@ -14,13 +14,18 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final CurrentUserService currentUserService;
+    private final AnnouncementService announcementService;
 
-    public NotificationService(NotificationRepository notificationRepository, CurrentUserService currentUserService) {
+    public NotificationService(NotificationRepository notificationRepository,
+                               CurrentUserService currentUserService,
+                               AnnouncementService announcementService) {
         this.notificationRepository = notificationRepository;
         this.currentUserService = currentUserService;
+        this.announcementService = announcementService;
     }
 
     public NotificationSummaryResponse getCurrentUserNotifications() {
+        announcementService.publishDueAnnouncements();
         Long userId = currentUserService.getCurrentUserId();
         long unreadCount = notificationRepository.countByUser_IdAndReadFlagFalse(userId);
         List<NotificationResponse> notifications = notificationRepository.findByUser_IdOrderByCreatedAtDesc(userId)

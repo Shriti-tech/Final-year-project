@@ -25,6 +25,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
+
 @Service
 public class AuthService {
 
@@ -59,6 +61,9 @@ public class AuthService {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BadRequestException("Invalid email or password"));
 
+        if (!user.isEnabled()) {
+            throw new BadRequestException("Your account is disabled. Please contact admin.");
+        }
         if (user.getStatus() == UserStatus.PENDING) {
             throw new BadRequestException("Your account is pending admin approval.");
         }
@@ -100,6 +105,8 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(role);
         user.setStatus(initialStatus);
+        user.setEnabled(true);
+        user.setCreatedAt(LocalDateTime.now());
         User savedUser = userRepository.save(user);
 
         if (request.isStudent()) {

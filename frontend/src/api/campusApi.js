@@ -8,9 +8,18 @@ export const authApi = {
 
 export const adminApi = {
   stats: () => api.get('/admin/stats'),
-  users: () => api.get('/admin/users'),
+  analytics: () => api.get('/admin/analytics'),
+  users: (params) => api.get('/admin/users', { params }),
   pendingUsers: () => api.get('/admin/users/pending'),
-  updateUserStatus: (userId, status) => api.put(`/admin/users/${userId}/status`, null, { params: { status } })
+  updateUserStatus: (userId, status) => api.put(`/admin/users/${userId}/status`, null, { params: { status } }),
+  updateUser: (userId, payload) => api.put(`/admin/users/${userId}`, payload),
+  toggleUser: (userId, enabled) => api.put(`/admin/users/${userId}/enabled`, null, { params: { enabled } }),
+  deleteUser: (userId) => api.delete(`/admin/users/${userId}`),
+  permissions: (role) => api.get(`/admin/permissions/${role}`),
+  examMonitoring: () => api.get('/admin/exams/monitoring'),
+  auditLogs: () => api.get('/admin/audit-logs'),
+  exportStudentsReport: () => api.get('/admin/reports/students/export'),
+  exportSubjectsReport: () => api.get('/admin/reports/subjects/export')
 };
 
 export const departmentApi = {
@@ -69,10 +78,59 @@ export const markApi = {
 export const announcementApi = {
   getAll: () => api.get('/announcements'),
   getMine: () => api.get('/announcements/me'),
-  create: (payload) => api.post('/announcements', payload)
+  create: (payload) => api.post('/announcements', payload),
+  update: (id, payload) => api.put(`/announcements/${id}`, payload),
+  remove: (id) => api.delete(`/announcements/${id}`)
 };
 
 export const notificationApi = {
   getAll: () => api.get('/notifications'),
   markRead: (notificationId) => api.put(`/notifications/${notificationId}/read`)
+};
+
+export const examApi = {
+  getAll: () => api.get('/exams'),
+  getMineFaculty: () => api.get('/exams/faculty/me'),
+  getMineStudent: () => api.get('/exams/student/me'),
+  getMineUpcoming: () => api.get('/exams/student/me/upcoming'),
+  create: (payload) => api.post('/exams', payload),
+  update: (id, payload) => api.put(`/exams/${id}`, payload),
+  remove: (id) => api.delete(`/exams/${id}`)
+};
+
+export const examWorkflowApi = {
+  uploadQuestionPaper: (formData) => api.post('/exam-workflow/question-papers', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  facultyQuestionPapers: () => api.get('/exam-workflow/question-papers/faculty/me'),
+  studentQuestionPapers: () => api.get('/exam-workflow/question-papers/student/me'),
+  downloadQuestionPaper: (id) => api.get(`/exam-workflow/question-papers/${id}/download`, { responseType: 'blob' }),
+  downloadAnswerKey: (id) => api.get(`/exam-workflow/question-papers/${id}/answer-key`, { responseType: 'blob' }),
+  submitAnswerSheet: (formData) => api.post('/exam-workflow/submissions', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  facultySubmissions: (examId) => api.get('/exam-workflow/submissions/faculty/me', { params: examId ? { examId } : {} }),
+  studentSubmissions: () => api.get('/exam-workflow/submissions/student/me'),
+  evaluateSubmission: (id, payload) => api.put(`/exam-workflow/submissions/${id}/evaluate`, payload),
+  downloadSubmission: (id) => api.get(`/exam-workflow/submissions/${id}/download`, { responseType: 'blob' })
+};
+
+export const chatbotApi = {
+  history: () => api.get('/chatbot/history'),
+  send: (payload) => api.post('/chatbot', payload)
+};
+
+export const complaintApi = {
+  getAll: () => api.get('/complaints'),
+  getMine: () => api.get('/complaints/me'),
+  create: (payload) => api.post('/complaints', payload),
+  respond: (id, payload) => api.put(`/complaints/${id}`, payload)
+};
+
+export const settingsApi = {
+  get: () => api.get('/settings'),
+  update: (payload) => api.put('/settings', payload)
+};
+
+export const fileApi = {
+  getAll: () => api.get('/files'),
+  summary: () => api.get('/files/summary'),
+  upload: (formData) => api.post('/files', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  remove: (id) => api.delete(`/files/${id}`)
 };

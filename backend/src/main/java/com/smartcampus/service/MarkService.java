@@ -3,6 +3,7 @@ package com.smartcampus.service;
 import com.smartcampus.dto.mark.MarkRequest;
 import com.smartcampus.dto.mark.MarkResponse;
 import com.smartcampus.entity.Course;
+import com.smartcampus.entity.Exam;
 import com.smartcampus.entity.Faculty;
 import com.smartcampus.entity.Mark;
 import com.smartcampus.entity.Student;
@@ -19,18 +20,24 @@ public class MarkService {
     private final StudentService studentService;
     private final CourseService courseService;
     private final FacultyService facultyService;
+    private final ExamService examService;
     private final CurrentUserService currentUserService;
+    private final AuditLogService auditLogService;
 
     public MarkService(MarkRepository markRepository,
                        StudentService studentService,
                        CourseService courseService,
                        FacultyService facultyService,
-                       CurrentUserService currentUserService) {
+                       ExamService examService,
+                       CurrentUserService currentUserService,
+                       AuditLogService auditLogService) {
         this.markRepository = markRepository;
         this.studentService = studentService;
         this.courseService = courseService;
         this.facultyService = facultyService;
+        this.examService = examService;
         this.currentUserService = currentUserService;
+        this.auditLogService = auditLogService;
     }
 
     public MarkResponse record(MarkRequest request) {
@@ -39,16 +46,40 @@ public class MarkService {
         }
         Course course = courseService.getEntity(request.courseId());
         Student student = studentService.getEntity(request.studentId());
+        Exam exam = request.examId() == null ? null : examService.getEntity(request.examId());
         authorizeCourseAction(course);
 
-        Mark mark = new Mark();
+        Mark mark = exam == null
+                ? new Mark()
+                : markRepository.findByStudent_IdAndCourse_IdAndExam_Id(student.getId(), course.getId(), exam.getId()).orElseGet(Mark::new);
+
         mark.setCourse(course);
         mark.setStudent(student);
-        mark.setAssessmentName(request.assessmentName());
+        mark.setExam(exam);
+        mark.setAssessmentName(request.assessmentName().trim());
         mark.setScore(request.score());
         mark.setMaxScore(request.maxScore());
-        mark.setGrade(request.grade().toUpperCase());
-        return toResponse(markRepository.save(mark));
+        mark.setGrade(request.grade().trim().toUpperCase());
+        Mark saved = markRepository.save(mark);
+        auditLogService.log("UPLOADED_MARKS", "MARK", saved.getId(), course.getCourseCode() + " for " + student.getRollNumber());
+        return toResponse(saved);
+    }
+
+    public Mark upsertExamMark(Student student, Course course, Exam exam, Double score, Double maxScore, String grade) {
+        if (score > maxScore) {
+            throw new BadRequestException("Score cannot exceed maximum score");
+        }
+        Mark mark = markRepository.findByStudent_IdAndCourse_IdAndExam_Id(student.getId(), course.getId(), exam.getId()).orElseGet(Mark::new);
+        mark.setStudent(student);
+        mark.setCourse(course);
+        mark.setExam(exam);
+        mark.setAssessmentName(exam.getExamName());
+        mark.setScore(score);
+        mark.setMaxScore(maxScore);
+        mark.setGrade(grade.trim().toUpperCase());
+        Mark saved = markRepository.save(mark);
+        auditLogService.log("EVALUATED_SUBMISSION", "MARK", saved.getId(), exam.getExamName() + " - " + student.getRollNumber());
+        return saved;
     }
 
     public List<MarkResponse> findAll() {
@@ -82,6 +113,8 @@ public class MarkService {
                 mark.getCourse().getId(),
                 mark.getCourse().getCourseCode(),
                 mark.getCourse().getTitle(),
+                mark.getExam() == null ? null : mark.getExam().getId(),
+                mark.getExam() == null ? null : mark.getExam().getExamName(),
                 mark.getAssessmentName(),
                 mark.getScore(),
                 mark.getMaxScore(),

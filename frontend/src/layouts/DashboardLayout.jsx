@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import ChatbotWidget from '../components/ChatbotWidget';
 import NotificationBell from '../components/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 
@@ -48,6 +49,7 @@ export default function DashboardLayout({ title, subtitle, children, navItems = 
         </header>
         {children}
       </div>
+      <ChatbotWidget />
     </div>
   );
 }

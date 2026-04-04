@@ -13,6 +13,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     long countByUser_IdAndReadFlagFalse(Long userId);
 
+    long countByReadFlagFalse();
+
+    long countByReadFlagTrue();
+
+    void deleteByAnnouncement_Id(Long announcementId);
+
     @Override
     @EntityGraph(attributePaths = {"announcement", "announcement.createdBy", "user"})
     Optional<Notification> findById(Long id);

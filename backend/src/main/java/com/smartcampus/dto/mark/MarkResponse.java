@@ -7,6 +7,8 @@ public record MarkResponse(
         Long courseId,
         String courseCode,
         String courseTitle,
+        Long examId,
+        String examName,
         String assessmentName,
         Double score,
         Double maxScore,

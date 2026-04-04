@@ -16,6 +16,7 @@ public class CustomUserDetails implements UserDetails {
     private final String password;
     private final String role;
     private final String status;
+    private final boolean enabled;
 
     public CustomUserDetails(User user) {
         this.id = user.getId();
@@ -24,23 +25,13 @@ public class CustomUserDetails implements UserDetails {
         this.password = user.getPassword();
         this.role = user.getRole().getName().name();
         this.status = user.getStatus().name();
+        this.enabled = user.isEnabled();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public String getStatus() {
-        return status;
-    }
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getRole() { return role; }
+    public String getStatus() { return status; }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -48,32 +39,20 @@ public class CustomUserDetails implements UserDetails {
     }
 
     @Override
-    public String getPassword() {
-        return password;
-    }
+    public String getPassword() { return password; }
 
     @Override
-    public String getUsername() {
-        return email;
-    }
+    public String getUsername() { return email; }
 
     @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
+    public boolean isAccountNonExpired() { return true; }
 
     @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
+    public boolean isAccountNonLocked() { return true; }
 
     @Override
-    public boolean isCredentialsNonExpired() {
-        return true;
-    }
+    public boolean isCredentialsNonExpired() { return true; }
 
     @Override
-    public boolean isEnabled() {
-        return true;
-    }
+    public boolean isEnabled() { return enabled; }
 }

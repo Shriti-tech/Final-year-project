@@ -26,6 +26,10 @@ public class Mark {
     @JoinColumn(name = "course_id", nullable = false)
     private Course course;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "exam_id")
+    private Exam exam;
+
     @Column(nullable = false, length = 80)
     private String assessmentName;
 
@@ -38,59 +42,20 @@ public class Mark {
     @Column(nullable = false, length = 5)
     private String grade;
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
-        this.student = student;
-    }
-
-    public Course getCourse() {
-        return course;
-    }
-
-    public void setCourse(Course course) {
-        this.course = course;
-    }
-
-    public String getAssessmentName() {
-        return assessmentName;
-    }
-
-    public void setAssessmentName(String assessmentName) {
-        this.assessmentName = assessmentName;
-    }
-
-    public Double getScore() {
-        return score;
-    }
-
-    public void setScore(Double score) {
-        this.score = score;
-    }
-
-    public Double getMaxScore() {
-        return maxScore;
-    }
-
-    public void setMaxScore(Double maxScore) {
-        this.maxScore = maxScore;
-    }
-
-    public String getGrade() {
-        return grade;
-    }
-
-    public void setGrade(String grade) {
-        this.grade = grade;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Student getStudent() { return student; }
+    public void setStudent(Student student) { this.student = student; }
+    public Course getCourse() { return course; }
+    public void setCourse(Course course) { this.course = course; }
+    public Exam getExam() { return exam; }
+    public void setExam(Exam exam) { this.exam = exam; }
+    public String getAssessmentName() { return assessmentName; }
+    public void setAssessmentName(String assessmentName) { this.assessmentName = assessmentName; }
+    public Double getScore() { return score; }
+    public void setScore(Double score) { this.score = score; }
+    public Double getMaxScore() { return maxScore; }
+    public void setMaxScore(Double maxScore) { this.maxScore = maxScore; }
+    public String getGrade() { return grade; }
+    public void setGrade(String grade) { this.grade = grade; }
 }
