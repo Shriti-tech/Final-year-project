@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { notificationApi } from '../api/campusApi';
 import { formatApiError, formatDateTime } from '../utils/formatters';
 
@@ -15,7 +16,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState({ unreadCount: 0, notifications: [] });
   const [error, setError] = useState('');
-  const [panelStyle, setPanelStyle] = useState({ top: 76, right: 16 });
+  const [panelStyle, setPanelStyle] = useState({ top: 76, left: 16, width: 352 });
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
 
@@ -39,7 +40,7 @@ export default function NotificationBell() {
     const updatePanelPosition = () => {
       if (!buttonRef.current) return;
       const rect = buttonRef.current.getBoundingClientRect();
-      const panelWidth = Math.min(352, window.innerWidth - 24);
+      const panelWidth = Math.min(380, window.innerWidth - 24);
       const left = Math.max(12, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 12));
       setPanelStyle({
         top: rect.bottom + 12,
@@ -85,6 +86,43 @@ export default function NotificationBell() {
     }
   };
 
+  const overlay = open ? createPortal(
+    <>
+      <div className="fixed inset-0 z-[9998] bg-slate-950/10 backdrop-blur-[1px]" onClick={() => setOpen(false)} />
+      <div ref={panelRef} className="fixed z-[9999] rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-[0_35px_90px_rgba(15,23,42,0.28)] ring-1 ring-slate-200/70" style={panelStyle}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="title-font text-lg font-bold text-slate-900">Notifications</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Unread {summary.unreadCount}</p>
+          </div>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900">
+            Close
+          </button>
+        </div>
+        {error ? <p className="mb-3 rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p> : null}
+        <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+          {summary.notifications.length ? summary.notifications.map((notification) => (
+            <div key={notification.id} className={`rounded-2xl border p-3 ${notification.read ? 'border-slate-200 bg-slate-50' : 'border-teal-200 bg-teal-50'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-slate-900">{notification.title}</p>
+                  <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
+                  <p className="mt-2 text-xs text-slate-400">{notification.createdBy} • {formatDateTime(notification.createdAt)}</p>
+                </div>
+                {!notification.read ? (
+                  <button type="button" onClick={() => markRead(notification.id)} className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
+                    Mark read
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          )) : <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-500">No notifications yet.</p>}
+        </div>
+      </div>
+    </>,
+    document.body
+  ) : null;
+
   return (
     <>
       <button
@@ -101,40 +139,7 @@ export default function NotificationBell() {
           </span>
         ) : null}
       </button>
-
-      {open ? (
-        <div
-          ref={panelRef}
-          className="fixed z-[9999] rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_30px_80px_rgba(15,23,42,0.24)]"
-          style={panelStyle}
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <p className="title-font text-lg font-bold text-slate-900">Notifications</p>
-              <p className="text-xs uppercase tracking-[0.22em] text-slate-400">Unread {summary.unreadCount}</p>
-            </div>
-          </div>
-          {error ? <p className="mb-3 rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p> : null}
-          <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-            {summary.notifications.length ? summary.notifications.map((notification) => (
-              <div key={notification.id} className={`rounded-2xl border p-3 ${notification.read ? 'border-slate-200 bg-slate-50' : 'border-teal-200 bg-teal-50'}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-slate-900">{notification.title}</p>
-                    <p className="mt-1 text-sm text-slate-600">{notification.message}</p>
-                    <p className="mt-2 text-xs text-slate-400">{notification.createdBy} • {formatDateTime(notification.createdAt)}</p>
-                  </div>
-                  {!notification.read ? (
-                    <button type="button" onClick={() => markRead(notification.id)} className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
-                      Mark read
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            )) : <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-500">No notifications yet.</p>}
-          </div>
-        </div>
-      ) : null}
+      {overlay}
     </>
   );
 }

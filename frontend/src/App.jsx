@@ -6,6 +6,9 @@ import AdminVerificationPage from './pages/admin/AdminVerificationPage';
 import FacultyDashboard from './pages/faculty/FacultyDashboard';
 import FacultyExamChecksPage from './pages/faculty/FacultyExamChecksPage';
 import StudentDashboard from './pages/student/StudentDashboard';
+import StudentExamsPage from './pages/student/StudentExamsPage';
+import StudentResultsPage from './pages/student/StudentResultsPage';
+import StudentSupportPage from './pages/student/StudentSupportPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { useAuth } from './context/AuthContext';
 
@@ -39,6 +42,9 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>
         <Route path="/student" element={<StudentDashboard />} />
+        <Route path="/student/exams" element={<StudentExamsPage />} />
+        <Route path="/student/results" element={<StudentResultsPage />} />
+        <Route path="/student/support" element={<StudentSupportPage />} />
       </Route>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="*" element={<NotFoundPage />} />

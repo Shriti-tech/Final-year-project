@@ -11,11 +11,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "submissions")
+@Table(name = "submissions", uniqueConstraints = @UniqueConstraint(name = "uk_submission_student_exam_course", columnNames = {"student_id", "exam_id", "course_id"}))
 public class Submission {
 
     @Id

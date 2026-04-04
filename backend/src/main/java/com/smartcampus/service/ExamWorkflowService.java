@@ -105,13 +105,17 @@ public class ExamWorkflowService {
         Course course = courseService.getEntity(courseId);
         validateStudentSubmission(student, exam, course);
 
+        if (submissionRepository.findByStudent_IdAndExam_IdAndCourse_Id(student.getId(), examId, courseId).isPresent()) {
+            throw new BadRequestException("You have already submitted the answer sheet for this course.");
+        }
+
         Faculty assignedFaculty = course.getFaculty();
         if (assignedFaculty == null) {
             throw new BadRequestException("No faculty is assigned to the selected course");
         }
 
         ExamWorkflowFileService.StoredExamFile storedSubmission = fileService.storeSubmission(file);
-        Submission submission = submissionRepository.findByStudent_IdAndExam_IdAndCourse_Id(student.getId(), examId, courseId).orElseGet(Submission::new);
+        Submission submission = new Submission();
         submission.setStudent(student);
         submission.setExam(exam);
         submission.setCourse(course);
